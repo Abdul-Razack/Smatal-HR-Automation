@@ -40,6 +40,10 @@ async function main() {
 
   const prisma = new PrismaClient({
     log: ['error', 'warn'],
+    transactionOptions: {
+      maxWait: 10_000,
+      timeout: 60_000,
+    },
   });
 
   const context = new SeedContext(prisma, env);

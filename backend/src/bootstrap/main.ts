@@ -59,7 +59,7 @@ async function bootstrap() {
   // Graceful Shutdown
   app.enableShutdownHooks();
 
-  const port = configService.get<number>('PORT') || 3000;
+  const port = configService.get<number>('PORT') || 3001;
   const env = configService.get<string>('NODE_ENV') || 'development';
 
   await app.listen(port, '0.0.0.0');

@@ -38,7 +38,12 @@ import {
     ConfigModule.forRoot({
       isGlobal: true,
       validationSchema: envValidationSchema,
-      envFilePath: `../.env.${process.env.NODE_ENV || 'development'}`,
+      envFilePath: [
+        `../.env.${process.env.NODE_ENV || 'development'}`,
+        `.env.${process.env.NODE_ENV || 'development'}`,
+        '.env',
+        '../.env',
+      ],
     }),
     ThrottlerModule.forRoot([
       {
@@ -88,6 +93,6 @@ export class AppModule implements NestModule {
         RequestLoggerMiddleware,
         CorrelationIdMiddleware,
       )
-      .forRoutes('*');
+      .forRoutes('{*path}');
   }
 }
