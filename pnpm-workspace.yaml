@@ -11,5 +11,6 @@ allowBuilds:
   msgpackr-extract: true
   prisma: true
   puppeteer: true
+  redis-memory-server: true
   sharp: false
   unrs-resolver: true

@@ -114,7 +114,8 @@ export class ImportTemplateVersionHandler implements ICommandHandler<ImportTempl
 
       // ── 9. Create the new TemplateVersionEntity ──────────────────────────
       const businessId = await this.idGenerator.generate('TVER');
-      const versionNumber = template.versions.length + 1;
+      const versionNumber =
+        template.versions.reduce((max, v) => Math.max(max, v.versionNumber), 0) + 1;
 
       const newVersion = TemplateVersionEntity.create(
         {

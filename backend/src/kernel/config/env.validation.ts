@@ -15,4 +15,9 @@ export const envValidationSchema = Joi.object({
   STORAGE_BUCKET: Joi.string().required(),
   MAIL_API_KEY: Joi.string().required(),
   MAIL_FROM: Joi.string().required(),
+  SMTP_HOST: Joi.string().allow('').optional(),
+  SMTP_PORT: Joi.number().port().optional(),
+  SMTP_SECURE: Joi.boolean().optional(),
+  SMTP_USER: Joi.string().allow('').optional(),
+  SMTP_PASS: Joi.string().allow('').optional(),
 });

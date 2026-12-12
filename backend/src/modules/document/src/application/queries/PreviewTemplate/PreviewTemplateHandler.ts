@@ -9,27 +9,12 @@ import { HtmlConverterService } from '../../../infrastructure/services/HtmlConve
 import { PdfConverterService } from '../../../infrastructure/services/PdfConverterService';
 import { PreviewResponseDto } from '../../../presentation/dtos/PreviewResponseDto';
 import { StorageFactory } from '../../../../../../infrastructure/storage/StorageFactory';
-import { DocumentRenderContext } from '../../../domain/models/DocumentRenderContext';
-import { Readable } from 'stream';
 import { PrismaEntityDataProvider } from '../../../infrastructure/data/PrismaEntityDataProvider';
 import { PreviewDataProvider } from '../../../infrastructure/data/PreviewDataProvider';
-
-function scanHtmlPlaceholders(html: string): string[] {
-  const regex = /\{\{([^}]+)\}\}/g;
-  const keys = new Set<string>();
-  let m: RegExpExecArray | null;
-  while ((m = regex.exec(html)) !== null) keys.add(m[1].trim());
-  return Array.from(keys);
-}
-
-function escapeHtml(value: string): string {
-  return value
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
-    .replace(/'/g, '&#039;');
-}
+import {
+  renderTemplateVersion,
+  selectTemplateVersion,
+} from '../../../infrastructure/services/TemplateRenderHelper';
 
 @QueryHandler(PreviewTemplateQuery)
 @Injectable()
@@ -54,113 +39,29 @@ export class PreviewTemplateHandler implements IQueryHandler<PreviewTemplateQuer
         return Result.fail('Template not found or unauthorized.');
       }
 
-      let activeVersion = template.getActiveVersion();
-      if (!activeVersion) {
-        // Fallback to the latest version if no version is published yet (allows draft preview)
-        const sorted = [...template.versions].sort((a, b) => b.versionNumber - a.versionNumber);
-        activeVersion = sorted[0];
-      }
+      const activeVersion = selectTemplateVersion(template);
       if (!activeVersion) {
         return Result.fail('No template version found.');
       }
 
-      // ── HTML path: browser-editor templates ────────────────────────────
-      if (activeVersion.contentType === 'html') {
-        const htmlString = activeVersion.content || '';
-        const keys = scanHtmlPlaceholders(htmlString);
-        const dataProvider = new PreviewDataProvider(query.mode, this.liveDataProvider);
-        const resolution = await this.automaticResolver.resolvePlaceholders(
-          keys,
-          {
-            companyId: query.companyId,
-            profileId: query.employeeId || query.candidateId || '',
-            candidateId: query.candidateId,
-            employeeId: query.employeeId,
-          },
-          dataProvider,
-        );
-        let resolved = htmlString;
-        for (const [k, v] of Object.entries(resolution.resolvedValues)) {
-          resolved = resolved.replaceAll(`{{${k}}}`, escapeHtml(v));
-        }
-        let pdfBuffer: Buffer | undefined;
-        if (query.format === 'PDF') {
-          pdfBuffer = await this.pdfConverter.convertToPdf(Buffer.from(resolved, 'utf-8'), 'html');
-        }
-        return Result.ok<PreviewResponseDto>({
-          html: resolved,
-          pdfBuffer,
-          resolvedKeys: resolution.resolvedKeys,
-          unresolvedKeys: resolution.unresolvedKeys,
-          errors: resolution.errors,
-          warnings: resolution.warnings,
-        });
-      }
-
-      // ── DOCX path: file-uploaded templates ─────────────────────────────
-      if (activeVersion.contentType !== 'docx' || !activeVersion.storageUri) {
-        return Result.fail('No supported template version content found.');
-      }
-
-      // 1. Fetch template stream from storage
-      const storage = this.storageFactory.getService();
-      const templateStream = await storage.download(activeVersion.storageUri);
-
-      // 2. Setup Data Provider
       const dataProvider = new PreviewDataProvider(query.mode, this.liveDataProvider);
-
-      // 3. Resolve placeholders
-      const keys = activeVersion.placeholders.map((p) => p.placeholderKey);
-      const resolution = await this.automaticResolver.resolvePlaceholders(
-        keys,
-        {
-          companyId: query.companyId,
-          profileId: query.employeeId || query.candidateId || '',
-          candidateId: query.candidateId,
-          employeeId: query.employeeId,
-        },
-        dataProvider,
-      );
-
-      // 4. Generate DOCX with resolved values
-      const renderContext: DocumentRenderContext = {
-        tenantId: query.companyId,
+      const rendered = await renderTemplateVersion({
+        version: activeVersion,
         companyId: query.companyId,
-        profileId: query.employeeId || query.candidateId || '',
-        placeholders: resolution.resolvedValues,
-        locale: 'en-US',
-        timezone: 'UTC',
-        currency: 'USD',
-        generatedDate: new Date(),
-      };
-
-      const docxResult = await this.docxGenerator.generate(Readable.from([templateStream]), renderContext);
-
-      const chunks: Buffer[] = [];
-      for await (const chunk of docxResult.stream) {
-        chunks.push(Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk));
-      }
-      const docxBuffer = Buffer.concat(chunks);
-
-      let html = '';
-      let pdfBuffer: Buffer | undefined;
-
-      if (query.format === 'HTML') {
-        const htmlResult = await this.htmlConverter.convertDocxToHtml(docxBuffer);
-        html = htmlResult.html;
-      } else {
-        const htmlResult = await this.htmlConverter.convertDocxToHtml(docxBuffer);
-        pdfBuffer = await this.pdfConverter.convertToPdf(Buffer.from(htmlResult.html), 'html');
-      }
-
-      return Result.ok<PreviewResponseDto>({
-        html,
-        pdfBuffer,
-        resolvedKeys: resolution.resolvedKeys,
-        unresolvedKeys: resolution.unresolvedKeys,
-        errors: resolution.errors,
-        warnings: resolution.warnings,
+        dataProvider,
+        format: query.format,
+        candidateId: query.candidateId,
+        employeeId: query.employeeId,
+        deps: {
+          automaticResolver: this.automaticResolver,
+          docxGenerator: this.docxGenerator,
+          htmlConverter: this.htmlConverter,
+          pdfConverter: this.pdfConverter,
+          storageFactory: this.storageFactory,
+        },
       });
+
+      return Result.ok<PreviewResponseDto>(rendered);
     } catch (err: any) {
       this.logger.error(`Preview failed: ${err.message}`);
       return Result.fail(err.message);

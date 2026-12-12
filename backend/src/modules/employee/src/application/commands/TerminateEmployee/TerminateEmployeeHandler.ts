@@ -19,7 +19,7 @@ export class TerminateEmployeeHandler implements ICommandHandler<TerminateEmploy
     private readonly employmentHistoryRepository: IEmploymentHistoryRepository,
     @Inject('IUnitOfWork') private readonly unitOfWork: IUnitOfWork,
     private readonly employeeDomainService: EmployeeDomainService,
-  ) {}
+  ) { }
 
   async execute(command: TerminateEmployeeCommand): Promise<Result<void>> {
     try {
@@ -44,7 +44,7 @@ export class TerminateEmployeeHandler implements ICommandHandler<TerminateEmploy
 
       await this.unitOfWork.withTransaction(async () => {
         await this.employeeRepository.save(employee);
-        
+
         for (const change of changeSets) {
           const historyRecord = EmploymentHistoryEntity.create({
             employeeId: employee.id.toString(),
@@ -57,13 +57,15 @@ export class TerminateEmployeeHandler implements ICommandHandler<TerminateEmploy
             createdBy: command.performedBy,
           });
           await this.employmentHistoryRepository.save(historyRecord);
+
         }
       });
-      
+    
       employee.clearChangeSets();
-
       return Result.ok<void>();
-    } catch (error: any) {
+    }
+
+    catch (error: any) {
       return Result.fail<void>(error.message);
     }
   }

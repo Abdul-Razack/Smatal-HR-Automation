@@ -256,6 +256,40 @@ export class PdfGenerationService implements OnModuleDestroy {
       break-inside: avoid;
     }
 
+    /* Imported DOCX Layout Preservation */
+    .docx-document {
+      font-size: 10pt;
+      line-height: 1.38;
+      color: #1e293b;
+    }
+    .docx-document p {
+      margin: 0 0 0.4em 0;
+    }
+    .docx-document img {
+      max-width: 100%;
+      height: auto;
+      display: block;
+    }
+    .docx-document table {
+      margin: 0.45em 0;
+      width: 100%;
+      border-collapse: collapse;
+    }
+    .docx-document table.docx-table-borderless,
+    .docx-document table.docx-table-borderless th,
+    .docx-document table.docx-table-borderless td {
+      border: none !important;
+      padding: 2px 4px !important;
+      background: transparent !important;
+      vertical-align: middle;
+    }
+    .docx-document table.docx-table-bordered th,
+    .docx-document table.docx-table-bordered td {
+      border: 1px solid #b8c4d4;
+      padding: 4px 8px;
+      font-size: 9.5pt;
+    }
+
     /* Corporate & Standard Letterhead Classes */
     .page-container {
       position: relative;
@@ -379,6 +413,26 @@ export class PdfGenerationService implements OnModuleDestroy {
 </html>`;
   }
 
+  private extractDocxOptions(
+    html: string,
+    options?: PdfGenerationOptions,
+  ): PdfGenerationOptions | undefined {
+    if (!html.includes('docx-document')) return options;
+
+    const readAttr = (name: string, fallback: string) => {
+      const m = html.match(new RegExp(`data-${name}="([^"]+)"`));
+      return m?.[1] || fallback;
+    };
+
+    return {
+      ...options,
+      marginTop: options?.marginTop ?? readAttr('margin-top', '10mm'),
+      marginRight: options?.marginRight ?? readAttr('margin-right', '14mm'),
+      marginBottom: options?.marginBottom ?? readAttr('margin-bottom', '10mm'),
+      marginLeft: options?.marginLeft ?? readAttr('margin-left', '14mm'),
+    };
+  }
+
   /**
    * Generates a genuine PDF buffer from HTML content.
    */
@@ -387,13 +441,14 @@ export class PdfGenerationService implements OnModuleDestroy {
     options?: PdfGenerationOptions,
   ): Promise<Buffer> {
     const sanitized = this.sanitizeHtml(html);
-    const formattedHtml = this.formatDocumentHtml(sanitized, options);
+    const effectiveOptions = this.extractDocxOptions(sanitized, options);
+    const formattedHtml = this.formatDocumentHtml(sanitized, effectiveOptions);
 
     const isLetterhead = sanitized.includes('page-container') || sanitized.includes('@page');
-    const marginTop = options?.marginTop ?? (isLetterhead ? '0mm' : '20mm');
-    const marginRight = options?.marginRight ?? (isLetterhead ? '0mm' : '15mm');
-    const marginBottom = options?.marginBottom ?? (isLetterhead ? '0mm' : '20mm');
-    const marginLeft = options?.marginLeft ?? (isLetterhead ? '0mm' : '15mm');
+    const marginTop = effectiveOptions?.marginTop ?? (isLetterhead ? '0mm' : '20mm');
+    const marginRight = effectiveOptions?.marginRight ?? (isLetterhead ? '0mm' : '15mm');
+    const marginBottom = effectiveOptions?.marginBottom ?? (isLetterhead ? '0mm' : '20mm');
+    const marginLeft = effectiveOptions?.marginLeft ?? (isLetterhead ? '0mm' : '15mm');
 
     const browser = await this.getBrowser();
     const page = await browser.newPage();
@@ -408,8 +463,8 @@ export class PdfGenerationService implements OnModuleDestroy {
       });
 
       const pdfUint8Array = await page.pdf({
-        format: (options?.format ? options.format.toLowerCase() : 'a4') as any,
-        landscape: options?.landscape ?? false,
+        format: (effectiveOptions?.format ? effectiveOptions.format.toLowerCase() : 'a4') as any,
+        landscape: effectiveOptions?.landscape ?? false,
         printBackground: true,
         margin: {
           top: marginTop,

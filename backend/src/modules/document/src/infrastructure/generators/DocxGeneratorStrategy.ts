@@ -46,6 +46,7 @@ export class DocxGeneratorStrategy implements IDocumentGeneratorStrategy {
       paragraphLoop: true,
       linebreaks: true,
       delimiters: { start: '{{', end: '}}' },
+      nullGetter: () => '',
     });
 
     // 3. Render the document

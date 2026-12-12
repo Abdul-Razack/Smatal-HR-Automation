@@ -15,7 +15,7 @@ export class DeleteEmployeeHandler implements ICommandHandler<DeleteEmployeeComm
     private readonly employeeRepository: IEmployeeRepository,
     @Inject('IUnitOfWork') private readonly unitOfWork: IUnitOfWork,
     private readonly employeeDomainService: EmployeeDomainService,
-  ) {}
+  ) { }
 
   async execute(command: DeleteEmployeeCommand): Promise<Result<void>> {
     try {
@@ -31,8 +31,11 @@ export class DeleteEmployeeHandler implements ICommandHandler<DeleteEmployeeComm
       await this.unitOfWork.withTransaction(async () => {
         await this.employeeRepository.save(employee);
       });
+
       return Result.ok<void>();
-    } catch (error: any) {
+    }
+
+    catch (error: any) {
       return Result.fail<void>(error.message);
     }
   }

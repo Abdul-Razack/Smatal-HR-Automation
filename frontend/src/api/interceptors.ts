@@ -37,6 +37,15 @@ export const setupInterceptors = (apiClient: AxiosInstance) => {
         config.headers['x-company-id'] = companyId;
       }
 
+      // Let the browser set the multipart/form-data boundary automatically for FormData
+      if (typeof FormData !== 'undefined' && config.data instanceof FormData && config.headers) {
+        if (typeof config.headers.delete === 'function') {
+          config.headers.delete('Content-Type');
+        } else {
+          delete config.headers['Content-Type'];
+        }
+      }
+
       return config;
     },
     (error: AxiosError) => Promise.reject(error)

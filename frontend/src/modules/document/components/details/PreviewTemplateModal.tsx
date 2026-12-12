@@ -21,6 +21,7 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { useEmployee } from '@/modules/employee/hooks/useEmployee';
+import { base64ToUtf8 } from '@/utils/base64';
 
 interface PreviewResponseDto {
   html?: string;
@@ -51,6 +52,7 @@ export function PreviewTemplateModal({
   const [mode, setMode] = React.useState<'SAMPLE' | 'LIVE'>('SAMPLE');
   const [format, setFormat] = React.useState<'HTML' | 'PDF'>('HTML');
   const [selectedEmployeeId, setSelectedEmployeeId] = React.useState<string>('');
+  const autoRequestedRef = React.useRef(false);
 
   const { useEmployees } = useEmployee();
   const { data: employeesData } = useEmployees({ limit: 100 });
@@ -64,7 +66,12 @@ export function PreviewTemplateModal({
   }, [mode, selectedEmployeeId, employees]);
 
   React.useEffect(() => {
-    if (open && !previewData && !isLoading) {
+    if (!open) {
+      autoRequestedRef.current = false;
+      return;
+    }
+    if (!previewData && !isLoading && !autoRequestedRef.current) {
+      autoRequestedRef.current = true;
       onRefresh(mode, format, mode === 'LIVE' ? selectedEmployeeId : undefined);
     }
   }, [open, mode, format, selectedEmployeeId, previewData, isLoading, onRefresh]);
@@ -95,7 +102,7 @@ export function PreviewTemplateModal({
   const previewHtml =
     previewData?.html ||
     (previewData?.contentBase64 && previewData?.mimeType !== 'application/pdf'
-      ? Buffer.from(previewData.contentBase64, 'base64').toString('utf-8')
+      ? base64ToUtf8(previewData.contentBase64)
       : '');
 
   const pdfBlobUrl = React.useMemo(() => {
@@ -209,7 +216,7 @@ export function PreviewTemplateModal({
                 className="w-full h-full border-0 bg-white"
                 sandbox="allow-same-origin"
               />
-            ) : format === 'PDF' && (pdfBlobUrl || previewData?.contentBase64) ? (
+            ) : format === 'PDF' && previewData?.mimeType === 'application/pdf' && (pdfBlobUrl || previewData?.contentBase64) ? (
               <iframe
                 title="Template PDF Preview"
                 src={pdfBlobUrl || `data:application/pdf;base64,${previewData?.contentBase64}`}

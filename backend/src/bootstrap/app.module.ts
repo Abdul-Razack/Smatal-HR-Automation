@@ -14,6 +14,7 @@ import { ApplicationLayerModule } from '../kernel/application/application.module
 import { CorrelationIdMiddleware } from '../observability/correlation/CorrelationIdMiddleware';
 import { DiagnosticsService } from './diagnostics/DiagnosticsService';
 import { QueueModule } from '../infrastructure/queue/queue.module';
+import { MailModule as BackendMailModule } from '../infrastructure/mail/mail.module';
 import { IdentityModule } from '../modules/identity/src/identity.module';
 import { OrganizationModule } from '../modules/organization/src/organization.module';
 import { MasterModule } from '../modules/master/master.module';
@@ -67,6 +68,7 @@ import {
     AnalyticsModule,
     LeaveModule,
     QueueModule,
+    BackendMailModule,
     /*
     CacheModule,
     MailModule,

@@ -31,6 +31,8 @@ import {
 import { JwtAuthGuard } from '../../../../identity/src/presentation/guards/JwtAuthGuard';
 
 import { CreateTemplateCommand } from '../../application/commands/CreateTemplate/CreateTemplateCommand';
+import { DeleteTemplateCommand } from '../../application/commands/DeleteTemplate/DeleteTemplateCommand';
+import { SendTemplateEmailCommand } from '../../application/commands/SendTemplateEmail/SendTemplateEmailCommand';
 
 import { PublishTemplateVersionCommand } from '../../application/commands/PublishTemplateVersion/PublishTemplateVersionCommand';
 import { GetTemplateQuery } from '../../application/queries/GetTemplate/GetTemplateQuery';
@@ -48,7 +50,7 @@ import { GetTemplateContentQuery } from '../../application/queries/GetTemplateCo
 
 import { ApiResponse } from '../../../../../common/dto/ApiResponse';
 import { TemplateListQueryDto } from '../dtos/QueryDtos';
-import { CreateTemplateRequestDto } from '../dtos/TemplateRequestDtos';
+import { CreateTemplateRequestDto, SendTemplateEmailRequestDto } from '../dtos/TemplateRequestDtos';
 import { MapPlaceholdersRequestDto } from '../dtos/MappingRequestDtos';
 import {
   TemplateDto,
@@ -67,7 +69,7 @@ export class TemplateController {
   constructor(
     private readonly commandBus: CommandBus,
     private readonly queryBus: QueryBus,
-  ) {}
+  ) { }
 
   @Get('placeholders')
   @ApiOperation({ summary: 'Get all global placeholders across entities' })
@@ -129,10 +131,46 @@ export class TemplateController {
       });
       return new StreamableFile(dto.pdfBuffer);
     }
-    
+
     // For HTML, return JSON as usual but strip the buffer to save memory
     delete dto.pdfBuffer;
     return ApiResponse.success<PreviewResponseDto>(dto);
+  }
+
+  @Post(':id/send-email')
+  @ApiOperation({
+    summary: 'Generate a PDF from a saved template and send it via email',
+  })
+  @SwaggerResponse({
+    status: 200,
+    description: 'Email dispatched with generated PDF attachment',
+  })
+  async sendTemplateEmail(
+    @Request() req: any,
+    @Param('id') templateId: string,
+    @Body() body: SendTemplateEmailRequestDto,
+  ) {
+    const result = await this.commandBus.execute(
+      new SendTemplateEmailCommand(
+        templateId,
+        req.user.companyId,
+        req.user.userId,
+        body.recipientName,
+        body.recipientEmail,
+        body.designation,
+        body.salary,
+        body.joiningDate,
+        body.subject,
+        body.message,
+        body.lastWorkingDate,
+      ),
+    );
+    if (result.isFailure) {
+      throw new BadRequestException(result.errorValue);
+    }
+    return ApiResponse.success(result.getValue(), {
+      message: 'Document email sent successfully.',
+    });
   }
 
   @Post('preview')
@@ -155,7 +193,7 @@ export class TemplateController {
     @Body('contentType') contentType?: 'html' | 'docx',
   ) {
     if (!file) throw new BadRequestException('File is required');
-    
+
     const result = await this.queryBus.execute(
       new PreviewUploadedTemplateQuery(
         file.buffer,
@@ -181,7 +219,7 @@ export class TemplateController {
       });
       return new StreamableFile(dto.pdfBuffer);
     }
-    
+
     delete dto.pdfBuffer;
     return ApiResponse.success<PreviewResponseDto>(dto);
   }
@@ -279,8 +317,14 @@ export class TemplateController {
     @Request() req: any,
     @Param('id') id: string,
   ) {
-    // Stub for now
-    return ApiResponse.success<{ id: string }>({ id });
+    const result = await this.commandBus.execute(
+      new DeleteTemplateCommand(id, req.user.companyId, req.user.userId),
+    );
+    if (result.isFailure) throw new BadRequestException(result.errorValue);
+    return ApiResponse.success<{ id: string }>(
+      { id },
+      { message: 'Template deleted successfully' },
+    );
   }
 
   @Post(':id/versions/:versionId/publish')
@@ -326,7 +370,7 @@ export class TemplateController {
         req.user.companyId,
       ),
     );
-    if (result.isFailure) throw new BadRequestException(result.error);
+    if (result.isFailure) throw new BadRequestException(result.errorValue);
     return ApiResponse.success(null, {
       message: 'Version deleted successfully',
     });
