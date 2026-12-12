@@ -3,7 +3,7 @@
 import * as React from 'react';
 import Link from 'next/link';
 import { useRouter, useParams } from 'next/navigation';
-import { ChevronLeft, FileEdit, Trash2, FilePlus2, Eye, ArrowLeft } from 'lucide-react';
+import { ChevronLeft, FileEdit, Trash2, FilePlus2, Eye, ArrowLeft, Mail } from 'lucide-react';
 import { toast } from 'sonner';
 
 import { Button } from '@/components/ui/button';
@@ -15,7 +15,9 @@ import { PlaceholderMappingTable } from '@/components/common/PlaceholderMappingT
 import { ConfirmDialog } from '@/components/common/ConfirmDialog';
 import { Skeleton } from '@/components/ui/skeleton';
 import { PreviewTemplateModal } from '@/modules/document/components/details/PreviewTemplateModal';
+import { SendTemplateEmailModal } from '@/modules/document/components/details/SendTemplateEmailModal';
 import { apiClient as api } from '@/api/client';
+import { utf8ToBase64 } from '@/utils/base64';
 
 import {
   useTemplate,
@@ -44,6 +46,7 @@ export default function TemplateDetailsPage() {
   const [deleteDialogOpen, setDeleteDialogOpen] = React.useState(false);
   const [activeTab, setActiveTab] = React.useState('versions');
   const [isPreviewOpen, setIsPreviewOpen] = React.useState(false);
+  const [isSendEmailOpen, setIsSendEmailOpen] = React.useState(false);
   const [previewData, setPreviewData] = React.useState<any>(null);
   const [isPreviewLoading, setIsPreviewLoading] = React.useState(false);
 
@@ -152,7 +155,7 @@ export default function TemplateDetailsPage() {
         const resData = response.data?.data?.data ?? response.data?.data ?? response.data;
         setPreviewData({
           html: resData?.html || '',
-          contentBase64: Buffer.from(resData?.html || '').toString('base64'),
+          contentBase64: utf8ToBase64(resData?.html || ''),
           mimeType: 'text/html',
           errors: resData?.errors || [],
           warnings: resData?.warnings || [],
@@ -230,6 +233,12 @@ export default function TemplateDetailsPage() {
             onClick={handlePreview}
           >
             <Eye className="mr-2 h-4 w-4" /> Preview
+          </Button>
+          <Button
+            size="sm"
+            onClick={() => setIsSendEmailOpen(true)}
+          >
+            <Mail className="mr-2 h-4 w-4" /> Send Email
           </Button>
           <Button
             variant="outline"
@@ -356,6 +365,13 @@ export default function TemplateDetailsPage() {
           onRefresh={handlePreviewRefresh}
         />
       )}
+
+      <SendTemplateEmailModal
+        open={isSendEmailOpen}
+        onOpenChange={setIsSendEmailOpen}
+        templateId={templateId}
+        templateName={template.name}
+      />
     </div>
   );
 }

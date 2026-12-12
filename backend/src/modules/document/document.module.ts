@@ -39,9 +39,11 @@ import { CreateDocumentTypeHandler } from './src/application/commands/CreateDocu
 import { UpdateDocumentTypeHandler } from './src/application/commands/UpdateDocumentType/UpdateDocumentTypeHandler';
 import { UpdateDocumentTypeStatusHandler } from './src/application/commands/UpdateDocumentTypeStatus/UpdateDocumentTypeStatusHandler';
 import { CreateTemplateHandler } from './src/application/commands/CreateTemplate/CreateTemplateHandler';
+import { DeleteTemplateHandler } from './src/application/commands/DeleteTemplate/DeleteTemplateHandler';
 
 import { PublishTemplateVersionHandler } from './src/application/commands/PublishTemplateVersion/PublishTemplateVersionHandler';
 import { GenerateDocumentHandler } from './src/application/commands/GenerateDocument/GenerateDocumentHandler';
+import { SendTemplateEmailHandler } from './src/application/commands/SendTemplateEmail/SendTemplateEmailHandler';
 
 // Command Handlers (V2 — new)
 import { ImportTemplateVersionHandler } from './src/application/commands/ImportTemplateVersion/ImportTemplateVersionHandler';
@@ -95,9 +97,11 @@ const CommandHandlers = [
   UpdateDocumentTypeHandler,
   UpdateDocumentTypeStatusHandler,
   CreateTemplateHandler,
+  DeleteTemplateHandler,
 
   PublishTemplateVersionHandler,
   GenerateDocumentHandler,
+  SendTemplateEmailHandler,
   // V2
   ImportTemplateVersionHandler,
   MapTemplatePlaceholdersHandler,

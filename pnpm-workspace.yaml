@@ -7,8 +7,10 @@ allowBuilds:
   '@prisma/client': true
   '@prisma/engines': true
   '@scarf/scarf': true
-  esbuild: set this to true or false
+  esbuild: false
   msgpackr-extract: true
   prisma: true
   puppeteer: true
+  redis-memory-server: true
+  sharp: false
   unrs-resolver: true

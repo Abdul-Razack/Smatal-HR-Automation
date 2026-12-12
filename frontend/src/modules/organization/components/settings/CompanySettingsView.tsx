@@ -82,7 +82,7 @@ export function CompanySettingsView() {
       setLogoBlobUrl(null);
       return;
     }
-    if (settings.logoUrl.startsWith('http') && !settings.logoUrl.includes('localhost:4000')) {
+    if (settings.logoUrl.startsWith('http') && !settings.logoUrl.includes('localhost:3001')) {
       setLogoBlobUrl(settings.logoUrl);
       return;
     }
@@ -111,7 +111,7 @@ export function CompanySettingsView() {
       setSignatureBlobUrl(null);
       return;
     }
-    if (settings.signatureUrl.startsWith('http') && !settings.signatureUrl.includes('localhost:4000')) {
+    if (settings.signatureUrl.startsWith('http') && !settings.signatureUrl.includes('localhost:3001')) {
       setSignatureBlobUrl(settings.signatureUrl);
       return;
     }

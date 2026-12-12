@@ -6,7 +6,9 @@ import {
   GeneratedDocumentDto,
   GeneratedDocumentSummaryDto,
   DocumentPreviewDto,
-  DocumentDownloadDto
+  DocumentDownloadDto,
+  SendTemplateEmailRequest,
+  SendTemplateEmailResponse
 } from '../types';
 
 export class DocumentApiService {
@@ -43,6 +45,14 @@ export class DocumentApiService {
 
   static async deleteTemplate(id: string): Promise<void> {
     await apiClient.delete(`/templates/${id}`);
+  }
+
+  static async sendTemplateEmail(
+    templateId: string,
+    data: SendTemplateEmailRequest,
+  ): Promise<SendTemplateEmailResponse> {
+    const response = await apiClient.post(`/templates/${templateId}/send-email`, data);
+    return response.data.data;
   }
 
   // --------------------------------------------------------

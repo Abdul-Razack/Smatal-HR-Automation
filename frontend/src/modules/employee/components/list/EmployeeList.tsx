@@ -8,6 +8,7 @@ import { ColumnDef } from '@tanstack/react-table';
 import { Employee } from '../../types';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { Trash2 } from "lucide-react";
 import {
   Select,
   SelectContent,
@@ -30,12 +31,13 @@ export function EmployeeList() {
   const [createModalOpen, setCreateModalOpen] = React.useState(false);
   const [editingEmployee, setEditingEmployee] = React.useState<Employee | null>(null);
 
+
   const { useEmployees } = useEmployee();
   const { useDepartments } = useOrganization();
   const { data: departments = [] } = useDepartments();
 
   // Query params
-  const queryParams: any = { limit: 100 };
+  const queryParams: any = { limit: 100 }
   if (selectedStatus && selectedStatus !== 'ALL') {
     queryParams.status = selectedStatus;
   }
@@ -46,7 +48,7 @@ export function EmployeeList() {
     queryParams.search = search.trim();
   }
 
-  const { data: employees = [], isLoading, refetch } = useEmployees(queryParams);
+  const { data: employees = [], isLoading, isFetching, refetch } = useEmployees(queryParams);
   const openModal = useModalStore((state) => state.openModal);
 
   const getStatusBadgeVariant = (status: string) => {
@@ -161,8 +163,10 @@ export function EmployeeList() {
             onClick={() => setEditingEmployee(row.original)}
             title="Edit Employee"
           >
+
             <Edit3 className="h-4 w-4" />
           </Button>
+
 
           {row.original.status === 'ACTIVE' && (
             <Button
@@ -202,9 +206,11 @@ export function EmployeeList() {
             variant="outline"
             size="sm"
             onClick={() => refetch()}
+            disabled={isFetching}
             title="Refresh"
           >
-            <RefreshCw className="h-4 w-4 mr-1" /> Refresh
+            <RefreshCw className={`h-4 w-4 mr-1 ${isFetching ? 'animate-spin' : ''}`} />
+            {isFetching ? 'Refreshing...' : 'Refresh'}
           </Button>
           <Button onClick={() => setCreateModalOpen(true)}>
             <UserPlus className="h-4 w-4 mr-2" /> Add Employee
@@ -262,7 +268,7 @@ export function EmployeeList() {
       <DataTable
         columns={columns}
         data={employees}
-        isLoading={isLoading}
+        isLoading={isLoading || isFetching}
       />
 
       {/* Modals */}
@@ -277,6 +283,7 @@ export function EmployeeList() {
           open={!!editingEmployee}
           onOpenChange={(open) => !open && setEditingEmployee(null)}
         />
+
       )}
     </div>
   );

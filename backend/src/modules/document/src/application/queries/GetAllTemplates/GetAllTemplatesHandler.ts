@@ -20,6 +20,7 @@ export class GetAllTemplatesHandler implements IQueryHandler<GetAllTemplatesQuer
 
       const whereClause: any = {
         companyId: query.companyId,
+        isDeleted: false,
         deletedAt: null,
       };
 

@@ -11,6 +11,7 @@ import { TemplateEditor } from '@/modules/document/components/editor/TemplateEdi
 import { PreviewTemplateModal } from '@/modules/document/components/details/PreviewTemplateModal';
 import { useTemplate, useSaveHtmlVersion } from '@/modules/document/hooks/useDocumentQueries';
 import { apiClient as api } from '@/api/client';
+import { utf8ToBase64 } from '@/utils/base64';
 
 export default function TemplateEditorPage() {
   const router = useRouter();
@@ -86,7 +87,8 @@ export default function TemplateEditorPage() {
   ) => {
     setIsPreviewLoading(true);
     try {
-      const htmlBlob = new Blob([content], { type: 'text/html' });
+      const htmlToPreview = content && content.trim() ? content : '<p></p>';
+      const htmlBlob = new Blob([htmlToPreview], { type: 'text/html' });
       const file = new File([htmlBlob], 'template.html', { type: 'text/html' });
 
       const formData = new FormData();
@@ -97,14 +99,13 @@ export default function TemplateEditorPage() {
       if (employeeId) formData.append('employeeId', employeeId);
 
       const response = await api.post('/templates/preview', formData, {
-        headers: { 'Content-Type': 'multipart/form-data' },
         responseType: format === 'PDF' ? 'blob' : 'json',
       });
 
       if (format === 'PDF') {
         const headers = response.headers;
-        const pdfBlob = response.data instanceof Blob 
-          ? response.data 
+        const pdfBlob = response.data instanceof Blob
+          ? response.data
           : new Blob([response.data], { type: 'application/pdf' });
         const blobUrl = URL.createObjectURL(pdfBlob);
 
@@ -127,7 +128,7 @@ export default function TemplateEditorPage() {
         const resData = response.data?.data?.data ?? response.data?.data ?? response.data;
         setPreviewData({
           html: resData?.html || '',
-          contentBase64: Buffer.from(resData?.html || '').toString('base64'),
+          contentBase64: utf8ToBase64(resData?.html || ''),
           mimeType: 'text/html',
           errors: resData?.errors || [],
           warnings: resData?.warnings || [],

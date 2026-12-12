@@ -7,6 +7,7 @@ import {
   ValidateNested,
   IsBoolean,
   IsNumber,
+  IsEmail,
 } from 'class-validator';
 import { Type } from 'class-transformer';
 
@@ -70,4 +71,46 @@ export class CreateTemplateVersionRequestDto {
   @IsOptional()
   @IsString()
   notes?: string;
+}
+
+export class SendTemplateEmailRequestDto {
+  @ApiProperty({ description: 'Recipient full name', example: 'Arun Kumar' })
+  @IsString()
+  @IsNotEmpty()
+  recipientName: string;
+
+  @ApiProperty({ description: 'Recipient email address', example: 'arun@example.com' })
+  @IsEmail()
+  @IsNotEmpty()
+  recipientEmail: string;
+
+  @ApiPropertyOptional({ description: 'Optional designation / role override' })
+  @IsOptional()
+  @IsString()
+  designation?: string;
+
+  @ApiPropertyOptional({ description: 'Optional salary / CTC override' })
+  @IsOptional()
+  @IsString()
+  salary?: string;
+
+  @ApiPropertyOptional({ description: 'Optional joining date override' })
+  @IsOptional()
+  @IsString()
+  joiningDate?: string;
+
+  @ApiPropertyOptional({ description: 'Optional last working date override (for termination/relieving letters)' })
+  @IsOptional()
+  @IsString()
+  lastWorkingDate?: string;
+
+  @ApiPropertyOptional({ description: 'Optional email subject' })
+  @IsOptional()
+  @IsString()
+  subject?: string;
+
+  @ApiPropertyOptional({ description: 'Optional email body message' })
+  @IsOptional()
+  @IsString()
+  message?: string;
 }

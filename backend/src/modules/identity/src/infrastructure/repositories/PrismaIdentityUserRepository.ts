@@ -32,7 +32,11 @@ export class PrismaIdentityUserRepository
     email: string,
     companyId?: string,
   ): Promise<IdentityUserAggregate | null> {
-    const whereClause: any = { email, isDeleted: false };
+    const normalizedEmail = email.trim();
+    const whereClause: any = {
+      email: { equals: normalizedEmail, mode: 'insensitive' },
+      isDeleted: false,
+    };
     if (companyId) {
       whereClause.companyId = companyId;
     }

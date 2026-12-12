@@ -33,7 +33,18 @@ export const useAuth = () => {
       router.push('/');
     },
     onError: (error: any) => {
-      const message = error.response?.data?.message || 'Login failed. Please check your credentials.';
+      if (!error.response) {
+        const isTimeout = error.code === 'ECONNABORTED';
+        toast.error(
+          isTimeout
+            ? 'Login request timed out. Please try again.'
+            : 'Cannot reach the backend server. Ensure it is running on port 3001.',
+        );
+        return;
+      }
+      const message =
+        error.response?.data?.message ||
+        'Login failed. Please check your credentials.';
       toast.error(message);
     },
   });

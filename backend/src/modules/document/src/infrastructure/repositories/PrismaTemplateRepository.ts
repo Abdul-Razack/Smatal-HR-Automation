@@ -20,7 +20,7 @@ export class PrismaTemplateRepository implements ITemplateRepository {
         },
       },
     });
-    if (!record) return null;
+    if (!record || record.isDeleted) return null;
     return this.mapper.toDomain(record);
   }
 
@@ -35,7 +35,7 @@ export class PrismaTemplateRepository implements ITemplateRepository {
         },
       },
     });
-    if (!record) return null;
+    if (!record || record.isDeleted) return null;
     return this.mapper.toDomain(record);
   }
 

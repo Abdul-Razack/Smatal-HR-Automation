@@ -195,5 +195,6 @@ export const useEmployee = () => {
     initiateClearance,
     updateClearance,
     completeExit,
+
   };
 };

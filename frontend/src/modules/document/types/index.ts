@@ -140,3 +140,26 @@ export interface DocumentDownloadDto {
   filename: string;
   mimeType: string;
 }
+
+export interface SendTemplateEmailRequest {
+  recipientName: string;
+  recipientEmail: string;
+  designation?: string;
+  salary?: string;
+  joiningDate?: string;
+  lastWorkingDate?: string;
+  subject?: string;
+  message?: string;
+}
+
+export interface SendTemplateEmailResponse {
+  messageId: string;
+  previewUrl: string | null;
+  isTestEmail: boolean;
+  recipientName: string;
+  recipientEmail: string;
+  subject: string;
+  filename: string;
+  templateName: string;
+  versionUsed?: string;
+}

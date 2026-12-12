@@ -32,6 +32,15 @@ export class DeleteTemplateVersionCommandHandler
       return Result.fail<void>('Cannot delete a published version. Roll it back or deprecate it instead.');
     }
 
+    const generatedCount = await this.prisma.generatedDocument.count({
+      where: { templateVersionId: command.versionId },
+    });
+    if (generatedCount > 0) {
+      return Result.fail<void>(
+        'Cannot delete a template version that has already been used to generate documents.',
+      );
+    }
+
     // Delete placeholders first due to foreign key constraints
     await this.prisma.templatePlaceholder.deleteMany({
       where: { templateVersionId: command.versionId },

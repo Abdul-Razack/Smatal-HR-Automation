@@ -9,7 +9,7 @@ export function GlobalSearchDropdown() {
   const [query, setQuery] = React.useState('');
   const [isOpen, setIsOpen] = React.useState(false);
   const { useSearch } = useAnalytics();
-  
+
   // Custom debouncing hook logic inline for simplicity
   const [debouncedQuery, setDebouncedQuery] = React.useState('');
   React.useEffect(() => {

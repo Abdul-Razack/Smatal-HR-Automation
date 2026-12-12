@@ -1,30 +1,56 @@
-import { Global, Module } from '@nestjs/common';
+import { Global, Logger, Module } from '@nestjs/common';
 import { BullModule } from '@nestjs/bullmq';
 import { ConfigModule, ConfigService } from '@nestjs/config';
+import {
+  EmbeddedRedisModule,
+  EmbeddedRedisService,
+} from './embedded-redis.service';
+
+const logger = new Logger('BullMQ');
+const redisRetryDelays = [250, 500, 1000, 2000, 5000];
 
 @Global()
 @Module({
   imports: [
     BullModule.forRootAsync({
-      imports: [ConfigModule],
-      useFactory: async (configService: ConfigService) => ({
-        connection: {
-          host: configService.get<string>('REDIS_HOST', 'localhost'),
-          port: configService.get<number>('REDIS_PORT', 6379),
-          maxRetriesPerRequest: null, // Required by BullMQ
-          enableReadyCheck: false,
-        },
-        defaultJobOptions: {
-          removeOnComplete: 100, // Keep last 100 completed jobs
-          removeOnFail: 500, // Keep last 500 failed jobs
-          attempts: 3, // Retry up to 3 times
-          backoff: {
-            type: 'exponential',
-            delay: 5000, // Start with 5 second delay
+      imports: [ConfigModule, EmbeddedRedisModule],
+      useFactory: async (
+        configService: ConfigService,
+        embeddedRedis: EmbeddedRedisService,
+      ) => {
+        let retryLimitLogged = false;
+
+        return {
+          connection: {
+            ...(await embeddedRedis.getConnection(configService)),
+            maxRetriesPerRequest: null,
+            enableReadyCheck: false,
+            retryStrategy: (attempt: number) => {
+              if (attempt > redisRetryDelays.length) {
+                if (!retryLimitLogged) {
+                  logger.error(
+                    'Redis reconnect attempts exhausted; stopping automatic retries.',
+                  );
+                  retryLimitLogged = true;
+                }
+                return null;
+              }
+
+              return redisRetryDelays[attempt - 1];
+            },
           },
-        },
-      }),
-      inject: [ConfigService],
+          defaultJobOptions: {
+            removeOnComplete: 100,
+            removeOnFail: 500,
+            attempts: 3,
+            backoff: {
+              type: 'exponential',
+              delay: 5000,
+            },
+          },
+        };
+      },
+      inject: [ConfigService, EmbeddedRedisService],
     }),
     BullModule.registerQueue({
       name: 'automation.queue',

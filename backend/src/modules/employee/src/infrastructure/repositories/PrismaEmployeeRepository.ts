@@ -15,8 +15,7 @@ import {
 @Injectable()
 export class PrismaEmployeeRepository
   extends PrismaRepository<EmployeeAggregate, any>
-  implements IEmployeeRepository
-{
+  implements IEmployeeRepository {
   constructor(
     uow: PrismaUnitOfWork,
     prisma: PrismaService,

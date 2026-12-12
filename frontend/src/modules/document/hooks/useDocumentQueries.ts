@@ -1,5 +1,6 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { DocumentApiService } from '../api/DocumentApiService';
+import { SendTemplateEmailRequest } from '../types';
 
 export const documentKeys = {
   all: ['documents'] as const,
@@ -48,6 +49,18 @@ export function useDeleteTemplate() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: documentKeys.templates() });
     },
+  });
+}
+
+export function useSendTemplateEmail() {
+  return useMutation({
+    mutationFn: ({
+      templateId,
+      data,
+    }: {
+      templateId: string;
+      data: SendTemplateEmailRequest;
+    }) => DocumentApiService.sendTemplateEmail(templateId, data),
   });
 }
 
